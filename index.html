@@ -1,0 +1,70 @@
+<!-- save as index.html and serve over HTTPS (or use localhost for testing) -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Video + Share Location (Consent Demo)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 2rem auto; }
+    iframe { width:100%; height:360px; border:0; }
+    button { padding:10px 16px; font-size:16px; }
+    #status { margin-top:1rem; color:#333; }
+  </style>
+</head>
+<body>
+  <h1>Video + Share Location (Consent Demo)</h1>
+
+  <!-- Replace VIDEO_ID with any public YouTube video id for testing -->
+  <iframe id="yt" src="https://www.youtube.com/embed/VIDEO_ID" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+  <p>
+    এই পেইজে ক্লিক করে আপনি আপনার বর্তমান লোকেশন আমাদের সার্ভারে পাঠাতে সম্মতি দিচ্ছেন। ডেটা কেবল ডেমো হিসেবে ব্যবহার করা হবে।
+  </p>
+
+  <button id="shareBtn">Share my location</button>
+  <div id="status"></div>
+
+  <script>
+    const btn = document.getElementById('shareBtn');
+    const status = document.getElementById('status');
+
+    btn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        status.textContent = 'Geolocation supported না আপনার ব্রাউজারে.';
+        return;
+      }
+      status.textContent = 'অনুরোধ পাঠানো হচ্ছে — ব্রাউজারের অনুমতি দিন...';
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const payload = {
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          timestamp: pos.timestamp,
+          note: 'User consented via Share my location button'
+        };
+
+        try {
+          const res = await fetch('/report-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            status.textContent = 'লোকেশন সফলভাবে পাঠানো হয়েছে।';
+          } else {
+            status.textContent = 'সার্ভার ত্রুটি: ' + res.statusText;
+          }
+        } catch (e) {
+          status.textContent = 'নেটওয়ার্ক ত্রুটি: ' + e.message;
+        }
+      }, (err) => {
+        status.textContent = 'লোকেশন নেওয়া যায়নি: ' + err.message;
+      }, {
+        enableHighAccuracy: true,
+        timeout: 15000
+      });
+    });
+  </script>
+</body>
+</html>
